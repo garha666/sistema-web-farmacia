@@ -709,3 +709,9 @@ Pendientes de producción: revisión y actualización de dependencias, despliegu
 - La cabecera muestra el estado del PIN; la bandeja cuenta las solicitudes vigentes y se actualiza cada ocho segundos. El menú reúne las funciones clínicas y deja Convenios y Auditoría al pie del panel. El libro separa dispensaciones y aprobaciones de la auditoría administrativa. El flujo no registra rechazos y no se modificó la lógica de aprobación ni de cobro.
 - Se retiró la tarjeta «Consultas de sólo lectura» del panel; las rutas de convenios y auditoría conservan sus permisos y `ChemistPanelTest` verifica el acceso directo.
 - `php artisan test`: 573 pruebas aprobadas, 4143 aserciones. El panel no presentó desplazamiento horizontal a 1440 px ni a 375 px; el libro también se verificó a 375 px. En Brave DevTools se observaron respuestas HTTP 200 de la bandeja con una separación de aproximadamente ocho segundos, usando los assets compilados.
+
+### Despliegue continuo del piloto en EC2 — 18-12-2026
+
+- El piloto `farmacia-rds` corre en EC2 con `compose.rds.yaml` contra RDS PostgreSQL 16 y volumen `farmacia-rds_receipt-evidence`. El servicio `farmacia-cd.service` (oneshot, `/opt/farmacia-cd/pull.sh`) y el temporizador `farmacia-cd.timer` revisan `main` cada 5 minutos y solo despliegan si la ejecución de CI `push` del mismo SHA terminó en `success`. Variables en `/etc/farmacia/cd.env` y `/etc/farmacia/rds.env` (modo 600).
+- `pull.sh` usa `umask 022` para que el clon sea legible por `www-data` dentro de la imagen; registra el SHA en `/var/lib/farmacia-cd/deployed` y el directorio activo en `active-release`, y verifica `/up` y `/login` antes de confirmar.
+- `deploy/README.md` documenta el procedimiento con systemd (`farmacia-cd.service` y `farmacia-cd.timer`) en lugar de cron.
