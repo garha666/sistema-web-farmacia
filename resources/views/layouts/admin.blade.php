@@ -117,7 +117,10 @@
                 </div>
             @endif
 
-            @yield('content')
+        @if(in_array(auth()->user()?->role, ['admin','quimico','bodeguero']) && !request()->routeIs('inventory.locations'))
+            <a class="mb-4 inline-block text-sm font-semibold text-emerald-700" href="{{ route('inventory.locations') }}">{{ __('locations.title') }} →</a>
+        @endif
+        @yield('content')
         </main>
     </div>
 </body>

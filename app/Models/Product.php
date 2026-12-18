@@ -61,8 +61,9 @@ final class Product extends Model
             $query->select('products.*');
         }
 
-        $query->selectRaw('GREATEST(0, products.stock - COALESCE((SELECT SUM(remaining_quantity)
-            FROM stock_receipts WHERE product_id = products.id AND expires_on < ?), 0)) AS pos_stock', [$date]);
+        $query->selectRaw('GREATEST(0, products.stock - products.unlotted_warehouse - COALESCE((SELECT SUM(
+            CASE WHEN expires_on < ? THEN remaining_quantity ELSE warehouse_quantity END)
+            FROM stock_receipts WHERE product_id = products.id), 0)) AS pos_stock', [$date]);
     }
 
     /**

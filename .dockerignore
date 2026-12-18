@@ -1,0 +1,14 @@
+.git
+.env*
+.test-output.txt
+.phpunit*
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+storage
+bootstrap/cache/*.php
+tests
+**/*.pem
+**/*.key

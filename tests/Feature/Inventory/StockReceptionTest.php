@@ -42,6 +42,7 @@ final class StockReceptionTest extends TestCase
             ])->assertSessionHasNoErrors();
         }
         $this->assertSame(4, $product->fresh()->stock);
+        $this->displayLots($warehouse, $product);
 
         $this->actingAs(User::factory()->create(['role' => 'tecnico']));
         $this->post('/cash-registers', ['opening_amount' => 0])->assertSessionHasNoErrors();
@@ -80,6 +81,7 @@ final class StockReceptionTest extends TestCase
                 'expires_on' => now(config('pos.timezone'))->addDays($days)->toDateString(),
             ]))->assertSessionHasNoErrors();
         }
+        $this->displayLots($warehouse, $product);
         $this->actingAs(User::factory()->create(['role' => 'tecnico']));
         $this->post('/cash-registers', ['opening_amount' => 0])->assertSessionHasNoErrors();
         $this->post('/pos/cart', ['product_id' => $product->id])->assertSessionHasNoErrors();
@@ -115,6 +117,34 @@ final class StockReceptionTest extends TestCase
         $this->get('/inventory/receipts')->assertOk()->assertSee('DEMO-01')->assertSee('−2');
         $this->assertSame(28, $product->fresh()->stock);
         $this->assertDatabaseHas('stock_movements', ['product_id' => $product->id, 'user_id' => $warehouse->id, 'quantity' => 18]);
+    }
+
+    private function displayLots(User $warehouse, Product $product): void
+    {
+        $this->actingAs($warehouse);
+        foreach (StockReceipt::all() as $lot) {
+            $this->post("/inventory/locations/{$product->id}/transfer", [
+                'receipt_id' => $lot->id, 'origin' => 'warehouse', 'quantity' => 2,
+            ])->assertRedirect()->assertSessionHasNoErrors();
+        }
+    }
+
+    public function test_only_transferred_units_can_be_sold(): void
+    {
+        Storage::fake('local');
+        $product = Product::factory()->create(['stock' => 0]);
+        $this->actingAs(User::factory()->bodeguero()->create())->post('/inventory/receipts', $this->delivery($product))->assertSessionHasNoErrors();
+        $available = fn () => (int) Product::withPosStock(today()->toDateString())->find($product->id)->pos_stock;
+        self::assertSame(0, $available());
+        $url = "/inventory/locations/{$product->id}/transfer";
+        $data = ['receipt_id' => StockReceipt::first()->id, 'origin' => 'warehouse', 'quantity' => 10];
+        $this->post($url, $data)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($url, $data)->assertSessionHasErrors('quantity');
+        self::assertSame(10, $available());
+        $this->post($url, ['origin' => 'display', 'quantity' => 3] + $data)->assertSessionHasNoErrors();
+        self::assertSame(7, $available());
+        self::assertSame(18, $product->fresh()->stock);
+        $this->get('/inventory/locations')->assertOk()->assertSee('DEMO-01');
     }
 
     private function delivery(Product $product): array

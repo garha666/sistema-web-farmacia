@@ -46,7 +46,9 @@ final class StockAdjustmentService
             }
 
             if ($type === StockMovementType::out) {
-                $this->lots->consume($locked->id, $locked->stock, $quantity, null);
+                if ($this->lots->consume($locked->id, $locked->stock, $quantity, null) === null) {
+                    return StockAdjustment::reject(StockAdjustment::INSUFFICIENT_STOCK, $locked->stock);
+                }
             }
 
             $locked->update(['stock' => $decision->resultingStock()]);

@@ -14,6 +14,7 @@ use App\Pos\Value\SalesDaySummary;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Datos del panel del Administrador (RF-47 a RF-51).
@@ -42,9 +43,20 @@ final class AdminPanelService
     public function for(?DateTimeImmutable $day = null): array
     {
         $today = $day ?? CarbonImmutable::now(config('pos.timezone'));
+        $warehouse = Product::sum('unlotted_warehouse') + DB::table('stock_receipts')->sum('warehouse_quantity');
 
         return [
             'summary' => $this->sales->forDay($today),
+            'balances' => [
+                'warehouse' => $warehouse,
+                'display' => Product::sum('stock') - $warehouse,
+                'losses' => DB::table('location_events')->where('destination', 'loss')->whereDate('created_at', $today)->sum('quantity'),
+            ],
+            'categorySales' => DB::table('sale_lines as l')->join('sales as s', 's.id', '=', 'l.sale_id')
+                ->join('products as p', 'p.id', '=', 'l.product_id')
+                ->leftJoin('commercial_categories as c', 'c.id', '=', 'p.commercial_category_id')
+                ->where('s.status', 'confirmed')->whereDate('s.sold_at', $today)->groupBy('c.name')
+                ->selectRaw('c.name, SUM(l.quantity) as units')->orderByDesc('units')->get(),
             // D-11: la misma cifra que lista el panel del Químico.
             'registeredVoids' => $this->sales->registeredVoidsOn($today)->count(),
             'documents' => $this->documents(),

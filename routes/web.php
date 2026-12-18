@@ -15,6 +15,7 @@ use App\Http\Controllers\Dashboard\ChemistDashboardController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\WarehouseDashboardController;
 use App\Http\Controllers\Inventory\ProductController;
+use App\Http\Controllers\Inventory\LocationController;
 use App\Http\Controllers\Inventory\StockAdjustmentController;
 use App\Http\Controllers\Inventory\StockMovementController;
 use App\Http\Controllers\Inventory\StockReceiptController;
@@ -79,6 +80,10 @@ Route::prefix('inventory/products')->name('inventory.products.')->middleware('au
 
 // T17 - RF-65, RF-66, RF-73, RF-74: ajuste de stock y libro de movimientos.
 Route::prefix('inventory')->name('inventory.')->middleware('auth')->group(function (): void {
+    Route::get('/locations', [LocationController::class, 'index'])->middleware('role:admin,bodeguero,quimico')->name('locations');
+    Route::post('/locations/{product}/category', [LocationController::class, 'classify'])->middleware('role:admin')->name('classify');
+    Route::post('/locations/{product}/transfer', [LocationController::class, 'move'])->middleware('role:bodeguero')->name('transfer');
+    Route::post('/locations/{product}/loss', [LocationController::class, 'move'])->middleware('role:quimico')->name('loss');
     Route::get('/receipts', [StockReceiptController::class, 'index'])->middleware('role:bodeguero,quimico')->name('receipts.index');
     Route::post('/receipts', [StockReceiptController::class, 'store'])->middleware('role:bodeguero')->name('receipts.store');
     Route::patch('/receipts/{receipt}', [StockReceiptController::class, 'update'])->middleware('role:quimico')->name('receipts.update');

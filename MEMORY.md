@@ -1,5 +1,9 @@
 # MEMORY.md — Estado del proyecto
 
+## Evaluación 4 · Inventario y entrega del piloto
+
+`specs/005-inventario/spec.md` describe las categorías, ubicaciones, mermas y panel. La copia local pasó 584 pruebas con 4295 aserciones. El resultado de cada commit se consulta en Farmacia CI. El despliegue requiere instalar `deploy/pull.sh` en la instancia y verificar el proyecto Compose existente.
+
 **Proyecto:** Sistema Web de Gestión y Simulación de Farmacia Privada Comercial (Grupo A) — INACAP
 **Última actualización:** 2026-11-18
 

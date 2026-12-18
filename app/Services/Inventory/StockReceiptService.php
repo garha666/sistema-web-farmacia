@@ -28,6 +28,7 @@ final class StockReceiptService
                 'controlled' => $controlled,
                 'status' => $controlled ? 'pending' : 'received',
                 'remaining_quantity' => $controlled ? null : $delivery['received_quantity'],
+                'warehouse_quantity' => $controlled ? 0 : $delivery['received_quantity'],
             ])->save();
 
             if (! $controlled) {
@@ -59,6 +60,7 @@ final class StockReceiptService
                 'reviewer_id' => $reviewer->id,
                 'reviewed_at' => $now,
                 'remaining_quantity' => $decision === 'approved' ? $locked->received_quantity : null,
+                'warehouse_quantity' => $decision === 'approved' ? $locked->received_quantity : 0,
             ])->save();
         }, 3);
     }
