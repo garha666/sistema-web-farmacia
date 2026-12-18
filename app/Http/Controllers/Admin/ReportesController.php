@@ -23,6 +23,43 @@ use Illuminate\View\View;
  */
 final class ReportesController extends Controller
 {
+    public function locationReport(Request $request): View|Response
+    {
+        if ($request->routeIs('admin.reportes.movimientos')) {
+            $report = 'movimientos';
+            [$start, $end, $filters] = $this->dateRange($request);
+            $from = $filters['from'];
+            $to = $filters['to'];
+            $query = $this->reportes->locationEvents($start, $end);
+            $format = static fn ($e) => [
+                substr($e->created_at, 0, 16), __('locations.'.($e->destination === 'loss' ? 'loss' : 'moved_type')),
+                $e->product, $e->lot ?? __('locations.legacy'), __('locations.'.$e->origin), __('locations.'.$e->destination),
+                $e->quantity, $e->actor, $e->reason ?? '—',
+            ];
+        } else {
+            $report = 'vencimientos';
+            $validated = $request->validate(['days' => ['sometimes', 'integer', 'in:30,60,90']]);
+            $filters = ['days' => (int) ($validated['days'] ?? 30)];
+            $now = now(config('pos.timezone'));
+            $today = $now->toDateString();
+            $from = null;
+            $to = $now->addDays($filters['days'])->toDateString();
+            $query = $this->reportes->expiringLots($to);
+            $format = static fn ($r) => [
+                __('locations.'.($r->expires_on < $today ? 'overdue' : ($r->expires_on === $today ? 'today' : 'upcoming'))),
+                $r->expires_on, $r->product, $r->lot, $r->warehouse_quantity,
+                $r->remaining_quantity - $r->warehouse_quantity, $r->remaining_quantity,
+            ];
+        }
+        $headers = __('locations.'.$report);
+        if ($this->wantsCsv($request)) {
+            return $this->csvResponse($request, $report, $from, $to, $headers, $query->get()->map($format)->all());
+        }
+        $rows = $query->paginate(25)->appends($filters)->through($format);
+
+        return view('reportes.inventario', compact('report', 'headers', 'rows', 'filters'));
+    }
+
     public function __construct(
         private readonly ReportesService $reportes,
         private readonly CsvExporter $csv,

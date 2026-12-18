@@ -147,6 +147,26 @@ final class StockReceptionTest extends TestCase
         $this->get('/inventory/locations')->assertOk()->assertSee('DEMO-01');
     }
 
+    public function test_expiry_report_includes_the_cutoff_and_excludes_empty_lots(): void
+    {
+        Storage::fake('local');
+        $product = Product::factory()->create(['sale_category' => 'free']);
+        $this->actingAs(User::factory()->bodeguero()->create())->post('/inventory/receipts', array_replace($this->delivery($product), [
+            'expires_on' => now(config('pos.timezone'))->addDays(60)->toDateString(),
+        ]))->assertSessionHasNoErrors();
+        $url = '/admin/reportes/vencimientos?days=';
+        $this->get($url.'30')->assertOk()->assertDontSee('DEMO-01');
+        $this->get($url.'60')->assertOk()->assertSee('DEMO-01');
+        $this->get($url.'90&export=1')->assertOk()->assertSee('DEMO-01');
+        $lot = \App\Models\StockReceipt::where('lot', 'DEMO-01')->firstOrFail();
+        $lot->expires_on = now(config('pos.timezone'))->subDay();
+        $lot->save();
+        $this->get($url.'30')->assertSee('Vencido');
+        $lot->warehouse_quantity = $lot->remaining_quantity = 0;
+        $lot->save();
+        $this->get($url.'30')->assertDontSee('DEMO-01');
+    }
+
     private function delivery(Product $product): array
     {
         return [

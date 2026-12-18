@@ -712,6 +712,8 @@ Pendientes de producción: revisión y actualización de dependencias, despliegu
 
 ### Despliegue continuo del piloto en EC2 — 18-12-2026
 
+- Reportes E4: navegación por rol y consultas de mermas/traspasos por fechas y vencimientos con saldo a 30/60/90 días. Ambos reutilizan exportación CSV auditada; no requieren migraciones.
+
 - El piloto `farmacia-rds` corre en EC2 con `compose.rds.yaml` contra RDS PostgreSQL 16 y volumen `farmacia-rds_receipt-evidence`. El servicio `farmacia-cd.service` (oneshot, `/opt/farmacia-cd/pull.sh`) y el temporizador `farmacia-cd.timer` revisan `main` cada 5 minutos y solo despliegan si la ejecución de CI `push` del mismo SHA terminó en `success`. Variables en `/etc/farmacia/cd.env` y `/etc/farmacia/rds.env` (modo 600).
 - `pull.sh` usa `umask 022` para que el clon sea legible por `www-data` dentro de la imagen; registra el SHA en `/var/lib/farmacia-cd/deployed` y el directorio activo en `active-release`, y verifica `/up` y `/login` antes de confirmar.
 - `deploy/README.md` documenta el procedimiento con systemd (`farmacia-cd.service` y `farmacia-cd.timer`) en lugar de cron.

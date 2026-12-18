@@ -120,6 +120,23 @@
         @if(in_array(auth()->user()?->role, ['admin','quimico','bodeguero']) && !request()->routeIs('inventory.locations'))
             <a class="mb-4 inline-block text-sm font-semibold text-emerald-700" href="{{ route('inventory.locations') }}">{{ __('locations.title') }} →</a>
         @endif
+        @php
+            $reportLinks = match(auth()->user()?->role) {
+                'admin' => array_keys(__('locations.menu')),
+                'quimico' => ['descuentos-anulaciones', 'movimientos', 'vencimientos'],
+                'bodeguero' => ['inventario', 'movimientos', 'vencimientos'],
+                'tecnico' => ['arqueo'],
+                default => [],
+            };
+        @endphp
+        @if($reportLinks)
+            <nav aria-label="{{ __('locations.reports') }}" class="mb-5 flex flex-wrap items-center gap-2 text-sm">
+                <strong class="mr-2 text-slate-700">{{ __('locations.reports') }}</strong>
+                @foreach($reportLinks as $link)
+                    <a href="{{ route('admin.reportes.'.$link) }}" @class(['rounded-lg px-3 py-2 font-medium', 'bg-emerald-700 text-white' => request()->routeIs('admin.reportes.'.$link), 'border bg-white text-emerald-800 hover:bg-emerald-50' => !request()->routeIs('admin.reportes.'.$link)])>{{ __('locations.menu.'.$link) }}</a>
+                @endforeach
+            </nav>
+        @endif
         @yield('content')
         </main>
     </div>

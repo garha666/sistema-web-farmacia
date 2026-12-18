@@ -23,6 +23,22 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReportesService
 {
+    public function locationEvents(\DateTimeImmutable $from, \DateTimeImmutable $to): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('location_events as e')->join('products as p', 'p.id', '=', 'e.product_id')
+            ->join('users as u', 'u.id', '=', 'e.user_id')->leftJoin('stock_receipts as r', 'r.id', '=', 'e.receipt_id')
+            ->where('e.created_at', '>=', $from)->where('e.created_at', '<', $to->modify('+1 day'))
+            ->select('e.*', 'p.name as product', 'u.name as actor', 'r.lot')->orderByDesc('e.created_at')->orderByDesc('e.id');
+    }
+
+    public function expiringLots(string $cutoff): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('stock_receipts as r')->join('products as p', 'p.id', '=', 'r.product_id')
+            ->where('r.remaining_quantity', '>', 0)->where('r.expires_on', '<=', $cutoff)
+            ->select('p.name as product', 'r.lot', 'r.expires_on', 'r.warehouse_quantity', 'r.remaining_quantity')
+            ->orderBy('r.expires_on')->orderBy('r.id');
+    }
+
     /**
      * Ventas de un rango de fechas con totales y desglose por medio de pago.
      *

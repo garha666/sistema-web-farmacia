@@ -167,6 +167,11 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function (): v
         ->name('controlled-register.export');
 
     // T36 - RF-92, RF-93: reporte de ventas y exportación CSV.
+    Route::prefix('reportes')->name('reportes.')->middleware('role:admin,bodeguero,quimico')->group(function (): void {
+        Route::get('/movimientos', [ReportesController::class, 'locationReport'])->name('movimientos');
+        Route::get('/vencimientos', [ReportesController::class, 'locationReport'])->name('vencimientos');
+    });
+
     Route::prefix('reportes')->name('reportes.')->middleware('role:admin')->group(function (): void {
         Route::get('/ventas', [ReportesController::class, 'ventas'])->name('ventas');
     });

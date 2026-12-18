@@ -1,8 +1,51 @@
 @extends('layouts.admin')
 
-@section('title', __('pos.reportes.inventario.title'))
+@section('title', isset($report) ? __('locations.menu.'.$report) : __('pos.reportes.inventario.title'))
 
 @section('content')
+    @if(isset($report))
+        <section class="min-w-0 rounded-xl border bg-white p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-xl font-semibold">{{ __('locations.menu.'.$report) }}</h2>
+                <a class="rounded-lg border border-emerald-700 px-4 py-2 text-sm font-semibold text-emerald-800" href="{{ route('admin.reportes.'.$report, $filters + ['export' => 1]) }}">{{ __('locations.export') }}</a>
+            </div>
+            <form class="my-4 flex flex-wrap items-end gap-3 text-sm" method="get">
+                @if($report === 'movimientos')
+                    @foreach(['from','to'] as $key)
+                        <label>{{ __('locations.'.$key) }}<input required class="mt-1 block rounded-lg border p-2" type="date" name="{{ $key }}" value="{{ $filters[$key] }}"></label>
+                    @endforeach
+                @else
+                    <select aria-label="{{ __('locations.menu.vencimientos') }}" name="days" class="max-w-full rounded-lg border p-2">
+                        @foreach([30,60,90] as $days)
+                            <option value="{{ $days }}" @selected($filters['days'] === $days)>{{ __('locations.days', compact('days')) }}</option>
+                        @endforeach
+                    </select>
+                @endif
+                <button class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white">{{ __('locations.apply') }}</button>
+            </form>
+            @if($errors->any())<p role="alert" class="text-red-700">{{ $errors->first() }}</p>@endif
+            <p class="mb-3 text-sm text-slate-600">{{ __('locations.results', ['count' => $rows->total()]) }} @if($report === 'vencimientos') · {{ __('locations.scope') }} @endif</p>
+            <div class="mb-4 overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-100"><tr>
+                        @foreach($headers as $heading)<th scope="col" class="p-3">{{ $heading }}</th>@endforeach
+                    </tr></thead>
+                    <tbody>
+                        @forelse($rows as $row)
+                            <tr class="border-b">
+                                @foreach($row as $cell)
+                                    <td @class(['p-3 break-words', 'font-semibold text-red-700' => $loop->first && $cell === __('locations.overdue')])>{{ $cell }}</td>
+                                @endforeach
+                            </tr>
+                        @empty
+                            <tr><td colspan="{{ count($headers) }}" class="py-6 text-center text-slate-600">{{ __('locations.no_results') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            {{ $rows->links() }}
+        </section>
+    @else
     @php
         $money = fn (int $pesos): string => '$'.number_format($pesos, 0, ',', '.');
         $lists = [
@@ -133,4 +176,5 @@
             {{ $movements->links() }}
         </div>
     </section>
+    @endif
 @endsection
