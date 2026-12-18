@@ -1,0 +1,69 @@
+services:
+  app:
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_NAME: Farmacia Grupo A
+      APP_URL: ${APP_URL:?Set APP_URL in .env.deploy}
+      APP_KEY: ${APP_KEY:?Set APP_KEY in .env.deploy}
+      APP_LOCALE: es
+      APP_FALLBACK_LOCALE: es
+      APP_TIMEZONE: America/Santiago
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE in .env.deploy}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env.deploy}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.deploy}
+      SESSION_DRIVER: database
+      SESSION_SECURE_COOKIE: "true"
+      LOG_CHANNEL: stderr
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - receipt-evidence:/var/www/html/storage/app/private
+    networks: [web, database]
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "127.0.0.1:8080:80"
+    networks: [web]
+
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:?Set DB_DATABASE in .env.deploy}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in .env.deploy}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env.deploy}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.deploy}
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U postgres -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+    networks: [database]
+
+networks:
+  web:
+  database:
+    internal: true
+
+volumes:
+  database:
+  receipt-evidence:

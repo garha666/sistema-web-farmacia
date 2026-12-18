@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Inventory;
 
 use App\Models\SaleLine;
+use App\Models\Product;
 use App\Models\StockReceipt;
 
 final class LotStock
@@ -20,11 +21,11 @@ final class LotStock
         $lots = StockReceipt::query()->where('product_id', $productId)
             ->where('remaining_quantity', '>', 0)->orderBy('expires_on')->orderBy('id')->get();
 
-        $legacy = $stock - $lots->sum('remaining_quantity');
+        $legacy = $stock - $lots->sum('remaining_quantity') - Product::whereKey($productId)->value('unlotted_warehouse');
         $eligible = $saleDate === null ? $lots : $lots->filter(
             fn (StockReceipt $lot): bool => $lot->expires_on->toDateString() >= $saleDate,
         );
-        if ($quantity > $legacy + $eligible->sum('remaining_quantity')) {
+        if ($quantity > $legacy + $eligible->sum('remaining_quantity') - $eligible->sum('warehouse_quantity')) {
             return null;
         }
 
@@ -34,7 +35,10 @@ final class LotStock
             if ($left === 0) {
                 break;
             }
-            $used = min($left, $lot->remaining_quantity);
+            $used = min($left, $lot->remaining_quantity - $lot->warehouse_quantity);
+            if ($used <= 0) {
+                continue;
+            }
             $lot->decrement('remaining_quantity', $used);
             $allocations[$lot->id] = ['quantity' => $used];
             $left -= $used;

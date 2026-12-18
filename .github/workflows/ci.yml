@@ -1,0 +1,59 @@
+name: Farmacia CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_DB: farmacia_pos_test
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      APP_ENV: testing
+      DB_DATABASE: farmacia_pos_test
+      DB_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.2'
+          extensions: pdo_pgsql, mbstring
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: |
+          cp .env.example .env
+          composer install --no-interaction --prefer-dist --no-progress
+          php artisan key:generate
+          npm ci
+          npm run build
+      - run: php artisan test --compact
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Probar el piloto en una base desechable
+        run: |
+          export APP_URL=https://farmacia.test APP_KEY="base64:$(openssl rand -base64 32)"
+          export DB_DATABASE=farmacia DB_USERNAME=farmacia DB_PASSWORD=ci-app POSTGRES_ADMIN_PASSWORD=ci-admin
+          bash -n deploy/pull.sh
+          docker compose up -d --build --wait
+          docker compose exec -T app php artisan migrate --force
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8080/up -o /dev/null
+          curl --retry 3 -fsS http://127.0.0.1:8080/login -o /dev/null

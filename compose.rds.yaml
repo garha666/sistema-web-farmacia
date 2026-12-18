@@ -1,0 +1,52 @@
+services:
+  app:
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_NAME: Farmacia Grupo A
+      APP_URL: ${APP_URL:?Set APP_URL in .env.rds}
+      APP_KEY: ${APP_KEY:?Set APP_KEY in .env.rds}
+      APP_LOCALE: es
+      APP_FALLBACK_LOCALE: es
+      APP_TIMEZONE: America/Santiago
+      DB_CONNECTION: pgsql
+      DB_HOST: ${DB_HOST:?Set the RDS DNS endpoint in .env.rds}
+      DB_PORT: "5432"
+      DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE in .env.rds}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env.rds}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.rds}
+      DB_SSLMODE: verify-full
+      DB_SSLROOTCERT: /run/certs/rds-ca.pem
+      SESSION_DRIVER: database
+      SESSION_SECURE_COOKIE: "true"
+      LOG_CHANNEL: stderr
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    volumes:
+      - receipt-evidence:/var/www/html/storage/app/private
+      - type: bind
+        source: ${RDS_CA_FILE:?Set RDS_CA_FILE in .env.rds}
+        target: /run/certs/rds-ca.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [web]
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "${WEB_BIND_IP:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    networks: [web]
+
+networks:
+  web:
+
+volumes:
+  receipt-evidence:
