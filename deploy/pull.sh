@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-umask 077
+umask 022
 : "${PILOT_DIR:?}" "${PILOT_PROJECT:?}" "${PILOT_ENV:?}" "${PILOT_COMPOSE:?}" "${PILOT_ORIGIN:?}"
 cd "$PILOT_DIR"
 exec 9>deploy.lock
@@ -36,7 +36,9 @@ for path in up login; do
     code=$(curl -sS --retry 5 --retry-connrefused --max-time 15 -o /dev/null -w '%{http_code}' "$PILOT_ORIGIN/$path")
     [[ $code == 200 ]]
 done
-echo "$release" > active-release
+rm -rf -- "$PWD/$sha"
+mv "$release" "$PWD/$sha"
+echo "$PWD/$sha" > active-release
 echo "$sha" > deployed.tmp
 mv deployed.tmp deployed
 echo "Desplegado: $sha"
