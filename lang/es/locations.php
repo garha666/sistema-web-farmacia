@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'reports' => 'Reportes', 'export' => 'Exportar CSV', 'apply' => 'Consultar',
+    'from' => 'Desde', 'to' => 'Hasta', 'days' => 'Vencidos y próximos :days días',
+    'results' => ':count registros', 'no_results' => 'No hay registros para el filtro seleccionado.',
+    'scope' => 'Solo lotes con saldo y fecha de vencimiento. No incluye unidades sin lote.',
+    'menu' => [
+        'ventas' => 'Ventas', 'arqueo' => 'Arqueo de caja', 'descuentos-anulaciones' => 'Descuentos y anulaciones',
+        'inventario' => 'Inventario', 'movimientos' => 'Mermas y traspasos', 'vencimientos' => 'Vencimientos',
+    ],
+    'movimientos' => ['Fecha', 'Tipo', 'Producto', 'Lote', 'Origen', 'Destino', 'Unidades', 'Responsable', 'Motivo'],
+    'vencimientos' => ['Estado', 'Vencimiento', 'Producto', 'Lote', 'Bodega', 'Vitrina', 'Saldo'],
+    'overdue' => 'Vencido', 'today' => 'Vence hoy', 'upcoming' => 'Por vencer', 'moved_type' => 'Traspaso',
     'loss' => 'Merma', 'reason' => 'Motivo de la merma', 'authorize' => 'Autorizar merma',
     'duplicate' => 'Este movimiento ya se registró.', 'history' => 'Últimos movimientos de los productos visibles',
     'losses' => 'Mermas de hoy', 'balances' => 'Existencias actuales · unidades',

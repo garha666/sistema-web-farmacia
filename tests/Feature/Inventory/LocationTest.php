@@ -26,8 +26,20 @@ final class LocationTest extends TestCase
         $this->post($base.'/loss', $data);
         self::assertSame(98, $product->fresh()->stock);
         $this->get('/inventory/locations')->assertOk()->assertSee('Caja dañada');
+        $this->get('/admin/reportes/movimientos')->assertOk()->assertSee('Caja dañada')->assertSee('Traspaso');
+        $this->get('/admin/reportes/movimientos?export=1')->assertOk()->assertSee('Caja dañada');
+        $this->get('/admin/reportes/movimientos?from=2020-01-01&to=2020-01-01')->assertOk()->assertDontSee('Caja dañada');
         $this->actingAs(User::factory()->admin()->create())->get('/panel/admin')->assertOk()
             ->assertSeeInOrder(['Bodega', '78', 'Vitrina', '20', 'Mermas de hoy', '2']);
+    }
+
+    public function test_report_menu_and_access_follow_roles(): void
+    {
+        $this->actingAs(User::factory()->tecnico()->create())->get('/panel/tecnico')->assertSee('/admin/reportes/arqueo')->assertDontSee('/admin/reportes/movimientos');
+        foreach (['movimientos', 'vencimientos'] as $report) {
+            $this->get('/admin/reportes/'.$report.'?export=1')->assertForbidden();
+        }
+        $this->actingAs(User::factory()->admin()->create())->get('/panel/admin')->assertSee('/admin/reportes/vencimientos');
     }
 
     public function test_admin_classifies_and_warehouse_filters_by_commercial_category(): void

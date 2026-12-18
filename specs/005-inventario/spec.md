@@ -1,5 +1,11 @@
 # Evaluación 4: inventario por ubicación y panel administrativo
 
+## Reportes de la demostración
+
+- CUANDO se abra el panel, el menú mostrará los reportes autorizados para el rol. Administrador, químico y bodeguero podrán consultar y exportar dos nuevos reportes con auditoría CSV.
+- CUANDO consulten movimientos, verán mermas y traspasos por fecha local (hoy por defecto), producto, lote, origen, destino, unidades, responsable y motivo.
+- CUANDO consulten vencimientos, verán lotes con saldo vencidos o que vencen hasta en 30, 60 o 90 días, incluido el límite. Se distinguirá el vencimiento de hoy. Los saldos sin lote no tienen fecha verificable.
+
 ## Entrega del piloto
 
 - CUANDO se abra una solicitud a `main` o se actualice `main`, GitHub Actions debe compilar los recursos, ejecutar PHPUnit con PostgreSQL 16 y comprobar el arranque de las imágenes de Docker.
